@@ -1,4 +1,5 @@
 #include <filesystem>
+#include <numbers>
 #include <string>
 #include <vector>
 
@@ -11,33 +12,27 @@ namespace {
 constexpr int kWidth = 512;
 constexpr int kHeight = 512;
 
-std::vector<gfx::Triangle> make_overlapping_scene() {
-    return {
-        gfx::Triangle{
-            gfx::Vertex{gfx::Vec2{64, 64}, gfx::Pixel{255, 0, 0}, 0.25f},
-            gfx::Vertex{gfx::Vec2{448, 128}, gfx::Pixel{0, 255, 0}, 0.25f},
-            gfx::Vertex{gfx::Vec2{160, 448}, gfx::Pixel{0, 0, 255}, 0.25f},
-        },
-        gfx::Triangle{
-            gfx::Vertex{gfx::Vec2{280, 40}, gfx::Pixel{255, 220, 40}, 0.55f},
-            gfx::Vertex{gfx::Vec2{500, 300}, gfx::Pixel{255, 80, 40}, 0.55f},
-            gfx::Vertex{gfx::Vec2{240, 280}, gfx::Pixel{255, 240, 180}, 0.55f},
-        },
-        gfx::Triangle{
-            gfx::Vertex{gfx::Vec2{40, 300}, gfx::Pixel{40, 220, 255}, 0.45f},
-            gfx::Vertex{gfx::Vec2{220, 260}, gfx::Pixel{180, 80, 255}, 0.45f},
-            gfx::Vertex{gfx::Vec2{120, 500}, gfx::Pixel{40, 80, 180}, 0.45f},
-        },
-    };
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "gpu";
 
-    auto triangles = make_overlapping_scene();
-    gfx::compute_bboxes(triangles.data(), static_cast<int>(triangles.size()));
+    std::vector<gfx::Triangle3D> triangles_3d{
+        gfx::Triangle3D{
+            gfx::Vertex3D{gfx::Vec3{-1.0f, -1.0f, 3.0f}, gfx::Pixel{255, 0, 0}},
+            gfx::Vertex3D{gfx::Vec3{1.0f, -1.0f, 3.0f}, gfx::Pixel{0, 255, 0}},
+            gfx::Vertex3D{gfx::Vec3{0.0f, 1.0f, 3.0f}, gfx::Pixel{0, 0, 255}},
+        },
+    };
+
+    constexpr float fov_y = std::numbers::pi_v<float> / 3.0f;
+
+    std::vector<gfx::Triangle> triangles;
+    triangles.reserve(triangles_3d.size());
+
+    for (const auto& t : triangles_3d) {
+        triangles.push_back(gfx::project_triangle(t, kWidth, kHeight, fov_y));
+    }
 
     gfx::Image image = gfx::make_image(kWidth, kHeight);
 

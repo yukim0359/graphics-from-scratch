@@ -1,9 +1,15 @@
 SHELL := /bin/bash
 
-.PHONY: build format
+.PHONY: build format convert
 
 build:
 	cmake --build build -j
+
+convert:
+	shopt -s nullglob
+	for ppm in out/*.ppm; do \
+	  convert "$$ppm" "$${ppm%.ppm}.png"; \
+	done
 
 format:
 	find . -type f \
