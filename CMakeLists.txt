@@ -18,8 +18,22 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 find_package(CUDAToolkit REQUIRED)
 
-add_executable(raster raster.cu)
-target_compile_options(raster PRIVATE
-  $<$<COMPILE_LANGUAGE:CUDA>:-O3>
-  $<$<COMPILE_LANGUAGE:CXX>:-O3>
+add_library(gfx
+  src/geometry.cpp
+  src/image.cpp
+  src/rasterizer/cpu.cpp
+  src/rasterizer/cuda.cu
 )
+target_include_directories(gfx
+  PUBLIC include
+  PRIVATE src
+)
+target_compile_options(gfx PRIVATE
+  $<$<COMPILE_LANGUAGE:CXX>:-O3>
+  $<$<COMPILE_LANGUAGE:CUDA>:-O3>
+)
+target_link_libraries(gfx PUBLIC CUDA::cudart)
+
+add_executable(raster apps/raster.cpp)
+target_link_libraries(raster PRIVATE gfx)
+target_compile_options(raster PRIVATE -O3)
