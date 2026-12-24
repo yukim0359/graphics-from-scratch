@@ -30,18 +30,23 @@ __host__ __device__ float edge(Vec2 a, Vec2 b, Vec2 p) {
     return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 }
 
-__host__ __device__ bool inside_triangle(Vec2 a, Vec2 b, Vec2 c, Vec2 p) {
-    return edge(a, b, p) >= 0.0f && edge(b, c, p) >= 0.0f && edge(c, a, p) >= 0.0f;
-}
-
 __host__ __device__ Pixel shade(int x, int y, Vec2 a, Vec2 b, Vec2 c) {
     Vec2 p{x + 0.5f, y + 0.5f};
 
-    if (inside_triangle(a, b, c, p)) {
-        return Pixel{85, 151, 255};
-    }
+    float area = edge(a, b, c);
 
-    return Pixel{23, 23, 23};
+    if (area == 0.0f)
+        return Pixel{23, 23, 23};
+
+    float wa = edge(b, c, p) / area;
+    float wb = edge(c, a, p) / area;
+    float wc = edge(a, b, p) / area;
+
+    if (wa < 0.0f || wb < 0.0f || wc < 0.0f)
+        return Pixel{23, 23, 23};
+
+    return Pixel{static_cast<unsigned char>(255.0f * wa), static_cast<unsigned char>(255.0f * wb),
+                 static_cast<unsigned char>(255.0f * wc)};
 }
 
 void rasterize_cpu(Pixel* framebuffer, Vec2 a, Vec2 b, Vec2 c) {
