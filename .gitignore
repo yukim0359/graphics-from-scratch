@@ -1,0 +1,8 @@
+raster
+out/
+*.o
+build/
+.cache/
+.clangd
+.clangd.backup
+.clang-format
