@@ -1,6 +1,7 @@
 #include <cuda_runtime.h>
 
 #include <algorithm>
+#include <cfloat>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -19,6 +20,7 @@ struct Pixel {
 struct Vertex {
     Vec2 position;
     Pixel color;
+    float depth;
 };
 
 struct BoundingBox {
@@ -71,7 +73,8 @@ __host__ __device__ Pixel interpolate(Pixel a, Pixel b, Pixel c, float wa, float
                  static_cast<unsigned char>(wa * a.b + wb * b.b + wc * c.b)};
 }
 
-__host__ __device__ bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color) {
+__host__ __device__ bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color,
+                                        float& closest_depth) {
     if (p.x < t.bbox.min_x || p.x > t.bbox.max_x || p.y < t.bbox.min_y || p.y > t.bbox.max_y) {
         return false;
     }
@@ -92,6 +95,12 @@ __host__ __device__ bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color)
     if (wa < 0.0f || wb < 0.0f || wc < 0.0f)
         return false;
 
+    float depth = wa * t.a.depth + wb * t.b.depth + wc * t.c.depth;
+
+    if (depth >= closest_depth)
+        return false;
+
+    closest_depth = depth;
     color = interpolate(t.a.color, t.b.color, t.c.color, wa, wb, wc);
     return true;
 }
@@ -99,9 +108,10 @@ __host__ __device__ bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color)
 __host__ __device__ Pixel shade(int x, int y, const Triangle* triangles, int n) {
     Vec2 p{x + 0.5f, y + 0.5f};
     Pixel color{23, 23, 23};
+    float closest_depth = FLT_MAX;
 
     for (int i = 0; i < n; ++i) {
-        shade_triangle(p, triangles[i], color);
+        shade_triangle(p, triangles[i], color, closest_depth);
     }
 
     return color;
@@ -140,19 +150,19 @@ int main(int argc, char** argv) {
 
     std::vector<Triangle> triangles{
         Triangle{
-            Vertex{Vec2{64, 64}, Pixel{255, 0, 0}},
-            Vertex{Vec2{448, 128}, Pixel{0, 255, 0}},
-            Vertex{Vec2{160, 448}, Pixel{0, 0, 255}},
+            Vertex{Vec2{64, 64}, Pixel{255, 0, 0}, 0.25f},
+            Vertex{Vec2{448, 128}, Pixel{0, 255, 0}, 0.25f},
+            Vertex{Vec2{160, 448}, Pixel{0, 0, 255}, 0.25f},
         },
         Triangle{
-            Vertex{Vec2{280, 40}, Pixel{255, 220, 40}},
-            Vertex{Vec2{500, 300}, Pixel{255, 80, 40}},
-            Vertex{Vec2{240, 280}, Pixel{255, 240, 180}},
+            Vertex{Vec2{280, 40}, Pixel{255, 220, 40}, 0.55f},
+            Vertex{Vec2{500, 300}, Pixel{255, 80, 40}, 0.55f},
+            Vertex{Vec2{240, 280}, Pixel{255, 240, 180}, 0.55f},
         },
         Triangle{
-            Vertex{Vec2{40, 300}, Pixel{40, 220, 255}},
-            Vertex{Vec2{220, 260}, Pixel{180, 80, 255}},
-            Vertex{Vec2{120, 500}, Pixel{40, 80, 180}},
+            Vertex{Vec2{40, 300}, Pixel{40, 220, 255}, 0.45f},
+            Vertex{Vec2{220, 260}, Pixel{180, 80, 255}, 0.45f},
+            Vertex{Vec2{120, 500}, Pixel{40, 80, 180}, 0.45f},
         },
     };
 
