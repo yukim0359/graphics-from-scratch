@@ -1,5 +1,6 @@
 #include <cuda_runtime.h>
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -20,8 +21,14 @@ struct Vertex {
     Pixel color;
 };
 
+struct BoundingBox {
+    float min_x, min_y;
+    float max_x, max_y;
+};
+
 struct Triangle {
     Vertex a, b, c;
+    BoundingBox bbox;
 };
 
 constexpr int W = 512;
@@ -39,6 +46,25 @@ __host__ __device__ float edge(Vec2 a, Vec2 b, Vec2 p) {
     return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 }
 
+BoundingBox compute_bbox(const Triangle& t) {
+    Vec2 a = t.a.position;
+    Vec2 b = t.b.position;
+    Vec2 c = t.c.position;
+
+    return {
+        std::min({a.x, b.x, c.x}),
+        std::min({a.y, b.y, c.y}),
+        std::max({a.x, b.x, c.x}),
+        std::max({a.y, b.y, c.y}),
+    };
+}
+
+void compute_bboxes(std::vector<Triangle>& triangles) {
+    for (auto& t : triangles) {
+        t.bbox = compute_bbox(t);
+    }
+}
+
 __host__ __device__ Pixel interpolate(Pixel a, Pixel b, Pixel c, float wa, float wb, float wc) {
     return Pixel{static_cast<unsigned char>(wa * a.r + wb * b.r + wc * c.r),
                  static_cast<unsigned char>(wa * a.g + wb * b.g + wc * c.g),
@@ -46,6 +72,10 @@ __host__ __device__ Pixel interpolate(Pixel a, Pixel b, Pixel c, float wa, float
 }
 
 __host__ __device__ bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color) {
+    if (p.x < t.bbox.min_x || p.x > t.bbox.max_x || p.y < t.bbox.min_y || p.y > t.bbox.max_y) {
+        return false;
+    }
+
     Vec2 a = t.a.position;
     Vec2 b = t.b.position;
     Vec2 c = t.c.position;
@@ -125,6 +155,8 @@ int main(int argc, char** argv) {
             Vertex{Vec2{120, 500}, Pixel{40, 80, 180}},
         },
     };
+
+    compute_bboxes(triangles);
 
     int n = static_cast<int>(triangles.size());
     std::vector<Pixel> framebuffer(W * H);
