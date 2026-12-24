@@ -15,6 +15,15 @@ struct Pixel {
     unsigned char r, g, b;
 };
 
+struct Vertex {
+    Vec2 position;
+    Pixel color;
+};
+
+struct Triangle {
+    Vertex a, b, c;
+};
+
 constexpr int W = 512;
 constexpr int H = 512;
 
@@ -30,41 +39,60 @@ __host__ __device__ float edge(Vec2 a, Vec2 b, Vec2 p) {
     return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
 }
 
-__host__ __device__ Pixel shade(int x, int y, Vec2 a, Vec2 b, Vec2 c) {
-    Vec2 p{x + 0.5f, y + 0.5f};
+__host__ __device__ Pixel interpolate(Pixel a, Pixel b, Pixel c, float wa, float wb, float wc) {
+    return Pixel{static_cast<unsigned char>(wa * a.r + wb * b.r + wc * c.r),
+                 static_cast<unsigned char>(wa * a.g + wb * b.g + wc * c.g),
+                 static_cast<unsigned char>(wa * a.b + wb * b.b + wc * c.b)};
+}
+
+__host__ __device__ bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color) {
+    Vec2 a = t.a.position;
+    Vec2 b = t.b.position;
+    Vec2 c = t.c.position;
 
     float area = edge(a, b, c);
 
     if (area == 0.0f)
-        return Pixel{23, 23, 23};
+        return false;
 
     float wa = edge(b, c, p) / area;
     float wb = edge(c, a, p) / area;
     float wc = edge(a, b, p) / area;
 
     if (wa < 0.0f || wb < 0.0f || wc < 0.0f)
-        return Pixel{23, 23, 23};
+        return false;
 
-    return Pixel{static_cast<unsigned char>(255.0f * wa), static_cast<unsigned char>(255.0f * wb),
-                 static_cast<unsigned char>(255.0f * wc)};
+    color = interpolate(t.a.color, t.b.color, t.c.color, wa, wb, wc);
+    return true;
 }
 
-void rasterize_cpu(Pixel* framebuffer, Vec2 a, Vec2 b, Vec2 c) {
+__host__ __device__ Pixel shade(int x, int y, const Triangle* triangles, int n) {
+    Vec2 p{x + 0.5f, y + 0.5f};
+    Pixel color{23, 23, 23};
+
+    for (int i = 0; i < n; ++i) {
+        shade_triangle(p, triangles[i], color);
+    }
+
+    return color;
+}
+
+void rasterize_cpu(Pixel* framebuffer, const Triangle* triangles, int n) {
     for (int y = 0; y < H; ++y) {
         for (int x = 0; x < W; ++x) {
-            framebuffer[y * W + x] = shade(x, y, a, b, c);
+            framebuffer[y * W + x] = shade(x, y, triangles, n);
         }
     }
 }
 
-__global__ void rasterize_gpu(Pixel* framebuffer, Vec2 a, Vec2 b, Vec2 c) {
+__global__ void rasterize_gpu(Pixel* framebuffer, const Triangle* triangles, int n) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
 
     if (x >= W || y >= H)
         return;
 
-    framebuffer[y * W + x] = shade(x, y, a, b, c);
+    framebuffer[y * W + x] = shade(x, y, triangles, n);
 }
 
 void write_ppm(const std::string& filename, const std::vector<Pixel>& framebuffer) {
@@ -80,30 +108,51 @@ void write_ppm(const std::string& filename, const std::vector<Pixel>& framebuffe
 int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "gpu";
 
-    Vec2 a{64, 64};
-    Vec2 b{448, 128};
-    Vec2 c{160, 448};
+    std::vector<Triangle> triangles{
+        Triangle{
+            Vertex{Vec2{64, 64}, Pixel{255, 0, 0}},
+            Vertex{Vec2{448, 128}, Pixel{0, 255, 0}},
+            Vertex{Vec2{160, 448}, Pixel{0, 0, 255}},
+        },
+        Triangle{
+            Vertex{Vec2{280, 40}, Pixel{255, 220, 40}},
+            Vertex{Vec2{500, 300}, Pixel{255, 80, 40}},
+            Vertex{Vec2{240, 280}, Pixel{255, 240, 180}},
+        },
+        Triangle{
+            Vertex{Vec2{40, 300}, Pixel{40, 220, 255}},
+            Vertex{Vec2{220, 260}, Pixel{180, 80, 255}},
+            Vertex{Vec2{120, 500}, Pixel{40, 80, 180}},
+        },
+    };
 
+    int n = static_cast<int>(triangles.size());
     std::vector<Pixel> framebuffer(W * H);
 
     if (mode == "cpu") {
-        rasterize_cpu(framebuffer.data(), a, b, c);
+        rasterize_cpu(framebuffer.data(), triangles.data(), n);
     } else {
         Pixel* d_framebuffer;
-        size_t bytes = W * H * sizeof(Pixel);
+        Triangle* d_triangles;
+        size_t framebuffer_bytes = W * H * sizeof(Pixel);
+        size_t triangle_bytes = triangles.size() * sizeof(Triangle);
 
-        check(cudaMalloc(&d_framebuffer, bytes));
+        check(cudaMalloc(&d_framebuffer, framebuffer_bytes));
+        check(cudaMalloc(&d_triangles, triangle_bytes));
+        check(cudaMemcpy(d_triangles, triangles.data(), triangle_bytes, cudaMemcpyHostToDevice));
 
         dim3 block(16, 16);
         dim3 grid((W + block.x - 1) / block.x, (H + block.y - 1) / block.y);
 
-        rasterize_gpu<<<grid, block>>>(d_framebuffer, a, b, c);
+        rasterize_gpu<<<grid, block>>>(d_framebuffer, d_triangles, n);
 
         check(cudaGetLastError());
         check(cudaDeviceSynchronize());
 
-        check(cudaMemcpy(framebuffer.data(), d_framebuffer, bytes, cudaMemcpyDeviceToHost));
+        check(cudaMemcpy(framebuffer.data(), d_framebuffer, framebuffer_bytes,
+                         cudaMemcpyDeviceToHost));
 
+        check(cudaFree(d_triangles));
         check(cudaFree(d_framebuffer));
     }
 
