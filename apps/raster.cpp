@@ -5,6 +5,7 @@
 
 #include "gfx/geometry.hpp"
 #include "gfx/image.hpp"
+#include "gfx/math.hpp"
 #include "gfx/rasterizer.hpp"
 
 namespace {
@@ -17,13 +18,37 @@ constexpr int kHeight = 512;
 int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "gpu";
 
-    std::vector<gfx::Triangle3D> triangles_3d{
-        gfx::Triangle3D{
-            gfx::Vertex3D{gfx::Vec3{-1.0f, -1.0f, 3.0f}, gfx::Pixel{255, 0, 0}},
-            gfx::Vertex3D{gfx::Vec3{1.0f, -1.0f, 3.0f}, gfx::Pixel{0, 255, 0}},
-            gfx::Vertex3D{gfx::Vec3{0.0f, 1.0f, 3.0f}, gfx::Pixel{0, 0, 255}},
-        },
+    std::vector<gfx::Vec3> positions{
+        {-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
+        {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1},
     };
+
+    for (auto& p : positions) {
+        p = gfx::rotate_y(p, 0.6f);
+        p = gfx::rotate_x(p, 0.4f);
+        p.z += 5.0f;
+    }
+
+    constexpr int indices[12][3] = {
+        {0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 4, 7}, {0, 7, 3},
+        {1, 2, 6}, {1, 6, 5}, {0, 1, 5}, {0, 5, 4}, {3, 7, 6}, {3, 6, 2},
+    };
+
+    constexpr gfx::Pixel face_colors[6] = {
+        {220, 60, 60},  {60, 180, 80},  {70, 110, 220},
+        {230, 190, 50}, {200, 80, 200}, {50, 190, 200},
+    };
+
+    std::vector<gfx::Triangle3D> triangles_3d;
+    triangles_3d.reserve(12);
+    for (int i = 0; i < 12; ++i) {
+        gfx::Pixel color = face_colors[i / 2];
+        triangles_3d.push_back(gfx::Triangle3D{
+            gfx::Vertex3D{positions[indices[i][0]], color},
+            gfx::Vertex3D{positions[indices[i][1]], color},
+            gfx::Vertex3D{positions[indices[i][2]], color},
+        });
+    }
 
     constexpr float fov_y = std::numbers::pi_v<float> / 3.0f;
 
