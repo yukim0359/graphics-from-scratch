@@ -20,6 +20,7 @@ find_package(CUDAToolkit REQUIRED)
 
 add_library(gfx
   src/geometry.cpp
+  src/pipeline.cpp
   src/image.cpp
   src/rasterizer/cpu.cpp
   src/rasterizer/cuda.cu

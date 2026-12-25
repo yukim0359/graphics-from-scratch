@@ -14,13 +14,12 @@ GFX_HOST_DEVICE inline float edge(Vec2 a, Vec2 b, Vec2 p) {
     return cross(b - a, p - a);
 }
 
-GFX_HOST_DEVICE inline Pixel interpolate(Pixel a, Pixel b, Pixel c, float wa, float wb, float wc) {
-    return Pixel{static_cast<unsigned char>(wa * a.r + wb * b.r + wc * c.r),
-                 static_cast<unsigned char>(wa * a.g + wb * b.g + wc * c.g),
-                 static_cast<unsigned char>(wa * a.b + wb * b.b + wc * c.b)};
+GFX_HOST_DEVICE inline Color interpolate(Color a, Color b, Color c, float wa, float wb, float wc) {
+    return Color{wa * a.r + wb * b.r + wc * c.r, wa * a.g + wb * b.g + wc * c.g,
+                 wa * a.b + wb * b.b + wc * c.b};
 }
 
-GFX_HOST_DEVICE inline bool shade_triangle(Vec2 p, const Triangle& t, Pixel& color,
+GFX_HOST_DEVICE inline bool shade_triangle(Vec2 p, const ScreenTriangle& t, Color& color,
                                            float& closest_depth) {
     if (p.x < t.bbox.min_x || p.x > t.bbox.max_x || p.y < t.bbox.min_y || p.y > t.bbox.max_y) {
         return false;
@@ -52,9 +51,9 @@ GFX_HOST_DEVICE inline bool shade_triangle(Vec2 p, const Triangle& t, Pixel& col
     return true;
 }
 
-GFX_HOST_DEVICE inline Pixel shade(int x, int y, const Triangle* triangles, int n) {
+GFX_HOST_DEVICE inline Color shade(int x, int y, const ScreenTriangle* triangles, int n) {
     Vec2 p{x + 0.5f, y + 0.5f};
-    Pixel color{23, 23, 23};
+    Color color{23.0f, 23.0f, 23.0f};
     float closest_depth = FLT_MAX;
 
     for (int i = 0; i < n; ++i) {

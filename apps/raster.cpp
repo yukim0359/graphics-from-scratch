@@ -6,6 +6,7 @@
 #include "gfx/geometry.hpp"
 #include "gfx/image.hpp"
 #include "gfx/math.hpp"
+#include "gfx/pipeline.hpp"
 #include "gfx/rasterizer.hpp"
 
 namespace {
@@ -31,19 +32,19 @@ int main(int argc, char** argv) {
         {1, 2, 6}, {1, 6, 5}, {0, 1, 5}, {0, 5, 4}, {3, 7, 6}, {3, 6, 2},
     };
 
-    constexpr gfx::Pixel face_colors[6] = {
+    constexpr gfx::Color face_colors[6] = {
         {220, 60, 60},  {60, 180, 80},  {70, 110, 220},
         {230, 190, 50}, {200, 80, 200}, {50, 190, 200},
     };
 
-    std::vector<gfx::Triangle3D> triangles_3d;
+    std::vector<gfx::ObjectTriangle> triangles_3d;
     triangles_3d.reserve(12);
     for (int i = 0; i < 12; ++i) {
-        gfx::Pixel color = face_colors[i / 2];
-        triangles_3d.push_back(gfx::Triangle3D{
-            gfx::Vertex3D{positions[indices[i][0]], color},
-            gfx::Vertex3D{positions[indices[i][1]], color},
-            gfx::Vertex3D{positions[indices[i][2]], color},
+        gfx::Color color = face_colors[i / 2];
+        triangles_3d.push_back(gfx::ObjectTriangle{
+            gfx::ObjectVertex{positions[indices[i][0]], color},
+            gfx::ObjectVertex{positions[indices[i][1]], color},
+            gfx::ObjectVertex{positions[indices[i][2]], color},
         });
     }
 
@@ -54,7 +55,7 @@ int main(int argc, char** argv) {
     gfx::Mat4 projection = gfx::perspective(fov_y, aspect, near);
     gfx::Mat4 mvp = projection * view * model;
 
-    std::vector<gfx::Triangle> triangles;
+    std::vector<gfx::ScreenTriangle> triangles;
     triangles.reserve(triangles_3d.size());
 
     for (const auto& t : triangles_3d) {

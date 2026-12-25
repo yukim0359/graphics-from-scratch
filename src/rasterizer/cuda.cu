@@ -16,24 +16,24 @@ void check(cudaError_t err) {
     }
 }
 
-__global__ void rasterize_gpu(Pixel* framebuffer, int width, int height, const Triangle* triangles,
-                              int n) {
+__global__ void rasterize_gpu(Pixel* framebuffer, int width, int height,
+                              const ScreenTriangle* triangles, int n) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
 
     if (x >= width || y >= height)
         return;
 
-    framebuffer[y * width + x] = shade(x, y, triangles, n);
+    framebuffer[y * width + x] = to_pixel(shade(x, y, triangles, n));
 }
 
 }  // namespace
 
-void rasterize_cuda(Image& image, const Triangle* triangles, int n) {
+void rasterize_cuda(Image& image, const ScreenTriangle* triangles, int n) {
     Pixel* d_framebuffer = nullptr;
-    Triangle* d_triangles = nullptr;
+    ScreenTriangle* d_triangles = nullptr;
     size_t framebuffer_bytes = image.pixels.size() * sizeof(Pixel);
-    size_t triangle_bytes = static_cast<size_t>(n) * sizeof(Triangle);
+    size_t triangle_bytes = static_cast<size_t>(n) * sizeof(ScreenTriangle);
 
     check(cudaMalloc(&d_framebuffer, framebuffer_bytes));
     check(cudaMalloc(&d_triangles, triangle_bytes));
