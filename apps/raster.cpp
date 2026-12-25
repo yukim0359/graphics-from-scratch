@@ -58,7 +58,11 @@ int main(int argc, char** argv) {
     triangles.reserve(triangles_3d.size());
 
     for (const auto& t : triangles_3d) {
-        triangles.push_back(gfx::project_triangle(t, mvp, kWidth, kHeight));
+        gfx::Triangle projected = gfx::project_triangle(t, mvp, kWidth, kHeight);
+
+        if (!gfx::is_back_face(projected)) {
+            triangles.push_back(projected);
+        }
     }
 
     gfx::Image image = gfx::make_image(kWidth, kHeight);

@@ -59,4 +59,14 @@ Triangle project_triangle(const Triangle3D& t, const Mat4& mvp, int width, int h
     return result;
 }
 
+bool is_back_face(const Triangle& t) {
+    Vec2 a = t.a.position;
+    Vec2 b = t.b.position;
+    Vec2 c = t.c.position;
+
+    float area = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+    return area <= 0.0f;
+}
+
 }  // namespace gfx

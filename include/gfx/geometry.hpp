@@ -35,5 +35,6 @@ void compute_bboxes(Triangle* triangles, int n);
 
 Vertex project_vertex(const Vertex3D& v, const Mat4& mvp, int width, int height);
 Triangle project_triangle(const Triangle3D& t, const Mat4& mvp, int width, int height);
+bool is_back_face(const Triangle& t);
 
 }  // namespace gfx
