@@ -23,7 +23,7 @@ int main(int argc, char** argv) {
         {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1},
     };
 
-    gfx::Mat4 model = gfx::translation(0, 0, 5) * gfx::rotation_x(0.4f) * gfx::rotation_y(0.6f);
+    gfx::Mat4 model = gfx::translation(0, 0, 2.5f) * gfx::rotation_x(0.4f) * gfx::rotation_y(0.6f);
     gfx::Mat4 view = gfx::view_matrix(gfx::Vec3{0.0f, 0.0f, 0.0f}, 0.0f, 0.0f);
 
     constexpr int indices[12][3] = {
@@ -58,10 +58,12 @@ int main(int argc, char** argv) {
     triangles.reserve(triangles_3d.size());
 
     for (const auto& t : triangles_3d) {
-        gfx::Triangle projected = gfx::project_triangle(t, mvp, kWidth, kHeight);
+        auto projected = gfx::clip_and_project_triangle(t, mvp, kWidth, kHeight);
 
-        if (!gfx::is_back_face(projected)) {
-            triangles.push_back(projected);
+        for (const auto& tri : projected) {
+            if (!gfx::is_back_face(tri)) {
+                triangles.push_back(tri);
+            }
         }
     }
 

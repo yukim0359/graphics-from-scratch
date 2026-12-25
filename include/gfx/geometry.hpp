@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "gfx/image.hpp"
 #include "gfx/math.hpp"
 
@@ -30,11 +32,20 @@ struct Triangle3D {
     Vertex3D a, b, c;
 };
 
+struct ClipVertex {
+    Vec4 position;
+    Pixel color;
+};
+
 BoundingBox compute_bbox(const Triangle& t);
 void compute_bboxes(Triangle* triangles, int n);
 
-Vertex project_vertex(const Vertex3D& v, const Mat4& mvp, int width, int height);
-Triangle project_triangle(const Triangle3D& t, const Mat4& mvp, int width, int height);
+ClipVertex transform_vertex(const Vertex3D& v, const Mat4& mvp);
+ClipVertex intersect_near(const ClipVertex& a, const ClipVertex& b);
+std::vector<ClipVertex> clip_near(const std::vector<ClipVertex>& polygon);
+Vertex project_clip_vertex(const ClipVertex& v, int width, int height);
+std::vector<Triangle> clip_and_project_triangle(const Triangle3D& t, const Mat4& mvp, int width,
+                                                int height);
 bool is_back_face(const Triangle& t);
 
 }  // namespace gfx
