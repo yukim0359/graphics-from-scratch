@@ -25,12 +25,6 @@ int main(int argc, char** argv) {
 
     gfx::Mat4 model = gfx::translation(0, 0, 5) * gfx::rotation_x(0.4f) * gfx::rotation_y(0.6f);
     gfx::Mat4 view = gfx::view_matrix(gfx::Vec3{0.0f, 0.0f, 0.0f}, 0.0f, 0.0f);
-    gfx::Mat4 model_view = view * model;
-
-    for (auto& p : positions) {
-        gfx::Vec4 q = model_view * gfx::Vec4{p.x, p.y, p.z, 1};
-        p = gfx::Vec3{q.x, q.y, q.z};
-    }
 
     constexpr int indices[12][3] = {
         {0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 4, 7}, {0, 7, 3},
@@ -54,12 +48,17 @@ int main(int argc, char** argv) {
     }
 
     constexpr float fov_y = std::numbers::pi_v<float> / 3.0f;
+    constexpr float aspect = float(kWidth) / float(kHeight);
+    constexpr float near = 0.1f;
+
+    gfx::Mat4 projection = gfx::perspective(fov_y, aspect, near);
+    gfx::Mat4 mvp = projection * view * model;
 
     std::vector<gfx::Triangle> triangles;
     triangles.reserve(triangles_3d.size());
 
     for (const auto& t : triangles_3d) {
-        triangles.push_back(gfx::project_triangle(t, kWidth, kHeight, fov_y));
+        triangles.push_back(gfx::project_triangle(t, mvp, kWidth, kHeight));
     }
 
     gfx::Image image = gfx::make_image(kWidth, kHeight);

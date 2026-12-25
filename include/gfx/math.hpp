@@ -125,4 +125,23 @@ inline Mat4 view_matrix(Vec3 position, float yaw, float pitch) {
            translation(-position.x, -position.y, -position.z);
 }
 
+inline Mat4 perspective(float fov_y, float aspect, float near) {
+    float f = 1.0f / std::tan(fov_y * 0.5f);
+
+    return Mat4{{
+        {f / aspect, 0, 0, 0},
+        {0, f, 0, 0},
+        {0, 0, 1, -near},
+        {0, 0, 1, 0},
+    }};
+}
+
+inline Vec3 perspective_divide(Vec4 p) {
+    return Vec3{
+        p.x / p.w,
+        p.y / p.w,
+        p.z / p.w,
+    };
+}
+
 }  // namespace gfx

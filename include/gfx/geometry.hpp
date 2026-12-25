@@ -33,7 +33,7 @@ struct Triangle3D {
 BoundingBox compute_bbox(const Triangle& t);
 void compute_bboxes(Triangle* triangles, int n);
 
-Vertex project_vertex(const Vertex3D& v, int width, int height, float fov_y);
-Triangle project_triangle(const Triangle3D& t, int width, int height, float fov_y);
+Vertex project_vertex(const Vertex3D& v, const Mat4& mvp, int width, int height);
+Triangle project_triangle(const Triangle3D& t, const Mat4& mvp, int width, int height);
 
 }  // namespace gfx
