@@ -120,4 +120,9 @@ inline Mat4 rotation_x(float theta) {
     }};
 }
 
+inline Mat4 view_matrix(Vec3 position, float yaw, float pitch) {
+    return rotation_x(-pitch) * rotation_y(-yaw) *
+           translation(-position.x, -position.y, -position.z);
+}
+
 }  // namespace gfx

@@ -24,9 +24,11 @@ int main(int argc, char** argv) {
     };
 
     gfx::Mat4 model = gfx::translation(0, 0, 5) * gfx::rotation_x(0.4f) * gfx::rotation_y(0.6f);
+    gfx::Mat4 view = gfx::view_matrix(gfx::Vec3{0.0f, 0.0f, 0.0f}, 0.0f, 0.0f);
+    gfx::Mat4 model_view = view * model;
 
     for (auto& p : positions) {
-        gfx::Vec4 q = model * gfx::Vec4{p.x, p.y, p.z, 1};
+        gfx::Vec4 q = model_view * gfx::Vec4{p.x, p.y, p.z, 1};
         p = gfx::Vec3{q.x, q.y, q.z};
     }
 
