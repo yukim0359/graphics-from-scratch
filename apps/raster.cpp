@@ -23,10 +23,11 @@ int main(int argc, char** argv) {
         {-1, -1, 1},  {1, -1, 1},  {1, 1, 1},  {-1, 1, 1},
     };
 
+    gfx::Mat4 model = gfx::translation(0, 0, 5) * gfx::rotation_x(0.4f) * gfx::rotation_y(0.6f);
+
     for (auto& p : positions) {
-        p = gfx::rotate_y(p, 0.6f);
-        p = gfx::rotate_x(p, 0.4f);
-        p.z += 5.0f;
+        gfx::Vec4 q = model * gfx::Vec4{p.x, p.y, p.z, 1};
+        p = gfx::Vec3{q.x, q.y, q.z};
     }
 
     constexpr int indices[12][3] = {
